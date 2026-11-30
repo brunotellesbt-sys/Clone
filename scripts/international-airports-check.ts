@@ -30,7 +30,12 @@ for(const old of before.changed){
  assert.equal(AP[old.iata].cc,old.country)
  assert.equal(AP[old.iata].escopo,'int',old.iata)
 }
-assert.equal(hash(AIRPORTS.map(a=>[a.iata,...variants.map(t=>aeroportoServe(t,a.iata==='RAI'?{...a,iata:undefined}:a))])),before.permissions,'fora do A321neo em RAI, as permissões físicas globais são idênticas')
+// A referência é anterior às regras locais de RAI (testada abaixo) e CUZ (em runways-check.ts).
+const permissions = AIRPORTS.map(a => {
+  const airport = a.iata === 'RAI' || a.iata === 'CUZ' ? {...a, iata: undefined} : a
+  return [a.iata, ...variants.map(t => aeroportoServe(t, airport))]
+})
+assert.equal(hash(permissions),before.permissions,'permissões físicas globais preservadas fora das exceções locais de RAI e CUZ')
 for(const [from,to] of [['RAI','LIS'],['RAI','PDL'],['VXE','LIS'],['BVC','LGW'],['SXM','CDG'],['WLG','SYD']])
  assert.equal(vooPermitido(AP[from],AP[to]),null,`${from}–${to}`)
 assert(vooPermitido(AP.SDU,AP.LIS),'restrição brasileira preservada')
