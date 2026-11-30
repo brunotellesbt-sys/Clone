@@ -62,17 +62,23 @@ export function App() {
   const [state, setState] = useState<GameState | null>(null)
   const [, force] = useState(0)
   const [tab, setTab] = useState('painel')
+  const [slotAirport, setSlotAirport] = useState<string | null>(null)
   const [visitedTabs, setVisitedTabs] = useState(() => new Set(['painel']))
   const [planningAircraftId, setPlanningAircraftId] = useState<string | null>(null)
   const [gameSession, setGameSession] = useState(0)
   const mainRef = useRef<HTMLElement>(null)
   const tabPositions = useRef(new Map<string, { top?: number; focus?: HTMLElement }>())
-  const changeTab = (next: string) => {
+  const changeTab = useCallback((next: string) => {
     if (next === tab) return
     tabPositions.current.set(tab, { ...tabPositions.current.get(tab), top: mainRef.current?.scrollTop })
     setVisitedTabs(tabs => tabs.has(next) ? tabs : new Set([...tabs, next]))
     setTab(next)
-  }
+  }, [tab])
+  const openSlotMarket = useCallback((iata: string) => {
+    setSlotAirport(iata)
+    tabPositions.current.delete('mercado')
+    changeTab('mercado')
+  }, [changeTab])
   useLayoutEffect(() => {
     const position = tabPositions.current.get(tab)
     if (mainRef.current) mainRef.current.scrollTop = position?.top ?? 0
@@ -86,6 +92,7 @@ export function App() {
     mutationRevision.current++
     stateRef.current = next
     setState(next)
+    setSlotAirport(null)
     setPlanningAircraftId(null)
     setVisitedTabs(new Set(['painel']))
     tabPositions.current.clear()
@@ -184,12 +191,12 @@ export function App() {
       state: state as GameState,
       act,
       planningAircraftId,
-      setPlanningAircraftId,
+      setPlanningAircraftId, openSlotMarket,
       replace,
       reset: () => { clearSave(getActiveSlot()); replace(null) },
       toast,
     }),
-    [state, act, toast, replace, planningAircraftId],
+    [state, act, toast, replace, planningAircraftId, openSlotMarket],
   )
 
   if (!state) {
@@ -271,7 +278,7 @@ export function App() {
                   {t.id === 'conexoes' && <ConnectionsView />}
                   {t.id === 'calendario' && <CalendarView />}
                   {t.id === 'frota' && <FleetView />}
-                  {t.id === 'mercado' && <MarketView />}
+                  {t.id === 'mercado' && <MarketView slotAirport={slotAirport} onSelect={setSlotAirport} />}
                   {t.id === 'financas' && <FinanceView />}
                   {t.id === 'pintura' && <MaintenanceView />}
                   {t.id === 'ranking' && <RankingView />}

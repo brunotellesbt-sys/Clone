@@ -31,6 +31,7 @@ jobs:
       - run: npx tsx scripts/airport-entry-check.ts
       - run: npx tsx scripts/international-airports-check.ts
       - run: npx tsx scripts/slot-policy-check.ts
+      - run: npx tsx scripts/slot-market-check.ts
       - run: npx tsx scripts/schedule-inspection-check.ts
       - run: npx tsx scripts/infrastructure-interest-check.ts
       - run: npx tsx scripts/hub-access-check.ts
@@ -66,5 +67,6 @@ jobs:
           npm run hubs:ui
           node scripts/hub-bases-ui.mjs
           node scripts/route-prices-ui.mjs
+          node scripts/slot-market-ui.mjs
           node scripts/schedule-actions-ui.mjs
           node scripts/simulation-worker-ui.mjs

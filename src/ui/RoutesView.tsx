@@ -439,7 +439,7 @@ const ETAPA_MINIMA = 45
 function OpenRouteModal({ origem, onOrigem, onClose, onOpened }: {
   origem: string; onOrigem: (h: string) => void; onClose: () => void; onOpened: (id: string) => void
 }) {
-  const { state, act, toast } = useGame()
+  const { state, act, toast, openSlotMarket } = useGame()
   const [hub, setHub] = useState(state.airline.hubs.includes(origem) ? origem : state.airline.hubs[0])
   const [ordem, setOrdem] = useState<OrdenacaoRotas>('dist-asc')
   const [q, setQ] = useState('')
@@ -666,7 +666,13 @@ function OpenRouteModal({ origem, onOrigem, onClose, onOpened }: {
                 </div>
                 <div className="row" style={{ justifyContent: 'space-between' }}><span className="muted">{chosen.a.iata}: slots disponíveis ao abrir</span><b>{routeEntryAccess(state,chosen.a.iata).available}</b></div>
                 <p className="muted">Uma ida e volta diária usa 2 slots em cada ponta. A capacidade livre continua disponível como antes. Só quando falta espaço na estação nova, a abertura obtém até 2 movimentos de outra companhia: primeiro os ociosos; sem ociosos, os da maior operação. A cessão não limita frequências futuras a 2 slots.</p>
-                {[hub,chosen.a.iata].some(id=>routeEntryAccess(state,id).blocked)&&<p className="bad">Sem capacidade mínima nas duas pontas. A abertura não será cobrada.</p>}
+                {[hub, chosen.a.iata].map(id => {
+                  const missing = 2 - routeEntryAccess(state, id).available
+                  return missing > 0 && <p key={id} className="bad">
+                    <button className="slot-link" aria-label={`Negociar slots em ${id}`} onClick={() => openSlotMarket(id)}>{id}</button>
+                    {missing === 1 ? ' precisa de mais 1 slot' : ' precisa de mais 2 slots'} para a ida e volta diária.
+                  </p>
+                })}
                 <div className="row" style={{ justifyContent: 'space-between' }}>
                   <span className="muted">Escopo</span>
                   <b>{ESCOPO_LABEL[effectiveAirport(state, hub).escopo]} → {ESCOPO_LABEL[chosen.a.escopo]}</b>

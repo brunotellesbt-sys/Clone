@@ -25,7 +25,7 @@ import { Card } from './Bits'
  * nasce dali.
  */
 export function NovoVoo({ route }: { route: Route }) {
-  const { state, act, toast, planningAircraftId, setPlanningAircraftId } = useGame()
+  const { state, act, toast, planningAircraftId, setPlanningAircraftId, openSlotMarket } = useGame()
   const [sentido, setSentido] = useState<'ida' | 'volta'>('ida')
   /**
    * O dia começa em **hoje**, não numa segunda fixa.
@@ -168,7 +168,7 @@ export function NovoVoo({ route }: { route: Route }) {
       </div>
 
       <p className="muted" style={{ fontSize: 12, margin: '0 0 10px' }}>
-        {km(distanceBetween(from, to))} · slots livres: {slotsFree(state, from)} em {from},{' '}
+        {km(distanceBetween(from, to))} · slots livres no dia de pico: {slotsFree(state, from)} em {from},{' '}
         {slotsFree(state, to)} em {to}.
       </p>
 
@@ -206,9 +206,12 @@ export function NovoVoo({ route }: { route: Route }) {
             {presas.length} {presas.length === 1 ? 'aeronave não pode' : 'aeronaves não podem'} voar isto
           </summary>
           <div style={{ marginTop: 6 }}>
-            {presas.map(({ ac, impedimento }) => (
+            {presas.map(({ ac, impedimento, slotConflict }) => (
               <div key={ac.id} className="row" style={{ justifyContent: 'space-between', padding: '3px 0', fontSize: 12 }}>
-                <span className="muted"><button className="btn sm" aria-pressed={ac.id === planningAircraftId} onClick={() => setPlanningAircraftId(ac.id)}>{ac.reg}</button> {impedimento}</span>
+                <span className="muted"><button className="btn sm" aria-pressed={ac.id === planningAircraftId} onClick={() => setPlanningAircraftId(ac.id)}>{ac.reg}</button> {slotConflict ? <>
+                  <button className="slot-link" aria-label={`Negociar slots em ${slotConflict.airport}`} onClick={() => openSlotMarket(slotConflict.airport)}>{slotConflict.airport}</button>
+                  {' sem slots em '}{DOW_CURTO[slotConflict.day]} (dia local).
+                </> : impedimento}</span>
               </div>
             ))}
           </div>
