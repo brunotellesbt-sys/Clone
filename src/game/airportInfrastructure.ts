@@ -14,6 +14,8 @@ export interface AirportWorks { kind: WorkKind; start: number; end: number; cont
 export interface AirportDevelopment {
   slotPolicy?: number; entryAccess?: boolean;
   entryTransfer?: {companyId:string;allowance:number;source:'idle'|'operation';price?:number};
+  slotSales?: {companyId: string; routeKey: string; source: 'idle' | 'operation'; price: number; day: number; retainedToday?: number}[]
+  slotLoad?: number[]
   hubSince?: number; baseSince?: number; personalSlots?: number; lastDemand?: number; since: number; lastDay: number; baseCapacity: number; capacity: number; level: number;
   /** Referência de construção legada em pés; comprimento físico via effectiveAirport. */
   runway: number; category: Airport['escopo']; reserved: number; idle: number[];
@@ -87,6 +89,10 @@ export function airportSlots(s:GameState,id:string) {
   // livre. O recibo de uma cessão não transforma a reserva em teto permanente.
   const ownLimit=isHub?reserved:Math.max(reserved,capacity-rivalsOperating)
   return {normal,capacity,own,rivals,rivalsOperating,reserved,ownLimit,free:Math.max(0,ownLimit-own),over:Math.max(0,own-ownLimit)}
+}
+/** Ocupação dos direitos: uma reserva comprometida continua contando até o voo ser marcado. */
+export function slotOccupancy(slots: ReturnType<typeof airportSlots>) {
+  return Math.min(1, (Math.max(slots.own, slots.reserved) + slots.rivalsOperating) / Math.max(1, slots.capacity))
 }
 /** Reserva inicial: malha existente + 10%, entre 6 e 16 movimentos por dia. */
 export const hubSlotMargin=(own:number)=>own===0?24:Math.max(6,Math.min(16,Math.ceil(own*.1)))
@@ -250,18 +256,37 @@ export function admittedFlights(s:GameState) {
   admittedLimits.set(s,limits);admittedCache.set(s,accepted);return accepted
 }
 const rivalCache=new WeakMap<GameState,Map<object,number>>()
+// O recibo inicial permanece intacto. Uma venda posterior da mesma companhia
+// também consome um par da cota que ela reteve naquela cessão.
+export function remainingEntryAllowance(d: AirportDevelopment, companyId: string) {
+  if (d.entryTransfer?.companyId !== companyId) return Infinity
+  const sales = d.slotSales?.filter(sale => sale.companyId === companyId).length ?? 0
+  return Math.max(0, d.entryTransfer.allowance - 2 * sales)
+}
 export function rivalFrequency(s:GameState,r:{from:string;to:string;freq:number}) {
   let result=rivalCache.get(s)
   if(!result) {
     result=new Map<object,number>()
     const routes=s.competitors.flatMap(c=>c.routes)
     const ceilings=new Map(routes.map(r=>[r,r.freq]))
-    for(const [id,d] of Object.entries(s.airportDevelopment??{}))if(d.entryTransfer){
-      const c=s.competitors.find(c=>c.id===d.entryTransfer!.companyId)
-      let left=d.entryTransfer.allowance
-      for(const route of c?.routes??[])if(route.from===id||route.to===id){
-        const freq=Math.min(ceilings.get(route)??0,Math.floor(left/2))
-        ceilings.set(route,freq);left-=freq*2
+    for (const [id, d] of Object.entries(s.airportDevelopment ?? {})) {
+      if (d.entryTransfer) {
+        const company = s.competitors.find(c => c.id === d.entryTransfer!.companyId)
+        let left = remainingEntryAllowance(d, d.entryTransfer.companyId)
+        for (const route of company?.routes ?? []) if (route.from === id || route.to === id) {
+          const freq = Math.min(ceilings.get(route) ?? 0, Math.floor(left / 2))
+          ceilings.set(route, freq)
+          left -= freq * 2
+        }
+      }
+      // No dia da venda, retira uma rotação que realmente cabia, mesmo se havia
+      // outras na fila. Amanhã as frequências restantes disputam a sobra normal.
+      const sales = d.slotSales
+      if (sales) for (let i = sales.length - 1; i >= 0 && sales[i].day === s.day; i--) {
+        const sale = sales[i]
+        if (sale.retainedToday === undefined) continue
+        const route = s.competitors.find(c => c.id === sale.companyId)?.routes.find(r => r.key === sale.routeKey)
+        if (route) ceilings.set(route, Math.min(ceilings.get(route)!, sale.retainedToday))
       }
     }
     const budgets=new Map<string,number>()
@@ -314,8 +339,15 @@ export function recordAirportDay(s:GameState,demands:Record<string,Record<string
   for(const [id,d] of Object.entries(s.airportDevelopment!)) {
     if(!airportUsage(s).has(id)&&!s.airline.hubs.includes(id)&&!d.work)continue
     if(d.lastDay>=s.day)continue
+    const elapsed = s.day - d.lastDay
     d.lastDay=s.day
     const a=AIRPORT_BY_IATA[id],use=airportSlots(s,id),traffic=trafficByAirport.get(id)??{passengers:0,connections:0,longDirect:0,flights:0}
+    // Registra ocupação em milésimos. Dias sem malha entre observações valem zero.
+    const loadHistory = d.slotLoad ??= []
+    const gap = Math.min(27, elapsed - 1)
+    if (loadHistory.length && gap) loadHistory.push(...Array<number>(gap).fill(0))
+    loadHistory.push(Math.round(1000 * slotOccupancy(use)))
+    if (loadHistory.length > 28) loadHistory.splice(0, loadHistory.length - 28)
     if(traffic.flights>0)d.operatingDays++
     d.passengers+=traffic.passengers;d.connections+=traffic.connections
     if(bases.has(id)||d.entryAccess) {

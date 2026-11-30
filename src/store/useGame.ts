@@ -3,6 +3,7 @@ import type { GameState } from '../game/types'
 
 export interface GameContextValue {
   state: GameState
+  openSlotMarket: (iata: string) => void
   planningAircraftId: string | null
   setPlanningAircraftId: (id: string) => void
   /** Executa uma mutação no estado e força o redesenho. Devolve a mensagem de erro, se houver. */

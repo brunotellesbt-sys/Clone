@@ -439,26 +439,29 @@ export function aeronavesPara(s: GameState, from: string, to: string, dow: numbe
       : aeronaveServe(s, ac, from, to) ?? curfewDaPerna(s, ac.id, from, to, saida)
     if (duro) return { ac, impedimento: duro }
     const disponibilidade = cabeNaEscala(s, ac.id, from, to, dow, saida)
+    const slotConflict = disponibilidade.ok ? firstSlotConflict(s, [{ id: '', aircraftId: ac.id, from, to, dow, saida }]) : null
     return {
-      ac,
-      impedimento: disponibilidade.ok
-        ? motivoDeSlots(s, [{ id: '', aircraftId: ac.id, from, to, dow, saida }])
-        : disponibilidade.motivo ?? 'Não cabe na escala.',
+      ac, slotConflict,
+      impedimento: disponibilidade.ok ? slotConflict?.message ?? null : disponibilidade.motivo ?? 'Não cabe na escala.',
       precisaFecharEm: disponibilidade.precisaFecharEm,
     }
   })
 }
 
-export function motivoDeSlots(s: GameState, legs: Perna[]): string | null {
+function firstSlotConflict(s: GameState, legs: Perna[]) {
   const usage = airportUsage(s)
   const additions = new Map<string, number[]>()
   for (const leg of legs) for (const [id, day] of flightMovements(s, leg)) {
     const days = additions.get(id) ?? Array<number>(7).fill(0)
     additions.set(id, days)
     if ((usage.get(id)?.days[day] ?? 0) + ++days[day] > airportSlots(s, id).ownLimit)
-      return `${id}: sem slots para mais um movimento nesse dia.`
+      return {airport: id, day, message: `${id}: sem slots para mais um movimento em ${DOW_CURTO[day]} (dia local).` }
   }
   return null
+}
+
+export function motivoDeSlots(s: GameState, legs: Perna[]): string | null {
+  return firstSlotConflict(s, legs)?.message ?? null
 }
 
 export function marcarVoo(

@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { SlotMarket } from './SlotMarket'
+import { Activity, useMemo, useState } from 'react'
 import { AIRCRAFT_ALL, acLabel, ehCargueiro, FAMILY_OF, type AircraftType } from '../game/data/aircraft'
 import { AIRPORT_BY_IATA } from '../game/data/airports'
 import { engineLabel, type Engine } from '../game/data/engines'
@@ -24,7 +25,19 @@ const FAMILY_LABEL: Record<string, string> = {
   freighter: 'Cargueiro',
 }
 
-export function MarketView() {
+export function MarketView({slotAirport, onSelect}: {slotAirport: string | null; onSelect: (iata: string | null) => void}) {
+  const {state} = useGame()
+  return <div className="grid">
+    <div className="row tight" role="group" aria-label="Mercado">
+      <button className={`btn sm ${slotAirport ? '' : 'primary'}`} aria-pressed={!slotAirport} onClick={() => onSelect(null)}>Aeronaves</button>
+      <button className={`btn sm ${slotAirport ? 'primary' : ''}`} aria-pressed={!!slotAirport} onClick={() => onSelect(slotAirport ?? state.airline.hubs[0])}>Slots</button>
+    </div>
+    <Activity mode={slotAirport ? 'hidden' : 'visible'}><AircraftMarket /></Activity>
+    {slotAirport && <SlotMarket key={slotAirport} airport={slotAirport} onSelect={onSelect} />}
+  </div>
+}
+
+function AircraftMarket() {
   const { state, act, toast } = useGame()
   const [selId, setSelId] = useState('a320neo')
   const [fam, setFam] = useState('todos')

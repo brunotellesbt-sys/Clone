@@ -515,7 +515,7 @@ export function closeHub(s:GameState,id:string):string|null {
   delete s.hubInvestments![id]
   const d=s.airportDevelopment![id],use=airportSlots(s,id)
   d.hubSince=undefined;d.baseSince=s.day;d.idle=[]
-  d.reserved=Math.min(d.capacity,use.own+(d.personalSlots??0))
+  d.reserved=Math.min(d.capacity,Math.max(use.own,2*(d.slotSales?.length??0))+(d.personalSlots??0))
   invalidateAirportUsage(s);invalidateHubActivity(s)
   notify(s,'info',`${id}: hub encerrado; reembolso de ${money(refund)}. Voos e aeronaves preservados.`)
   return null

@@ -50,6 +50,7 @@ export function BuscaAeroporto({ placeholder, onPick, fora, extra, atalhos }: Pr
     <>
       <input
         type="search"
+        aria-label={placeholder ?? 'Buscar aeroporto'}
         value={busca}
         placeholder={placeholder ?? 'sigla, cidade ou país'}
         onChange={(e) => setBusca(e.target.value)}

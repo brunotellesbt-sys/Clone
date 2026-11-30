@@ -22,6 +22,14 @@ Saves afetados pelo limite geral de dois movimentos recuperam a disponibilidade 
 
 A tela de abrir rota identifica a disponibilidade por código de aeroporto e explica a reserva. A abertura permanece sem programar voos automaticamente. Os direitos iniciais não alteram os prazos de crescimento ou ociosidade.
 
+## Mercado de slots
+
+Em **Mercado → Slots**, procure o aeroporto por sigla ou cidade. Cada oferta identifica a operadora, o preço em dólares e a origem do par. A venda cede dois movimentos diários naquele aeroporto para uso em qualquer rota da compradora. A reserva segue o redutor habitual durante obras. A mensagem de bloqueio em Rotas abre o mercado no aeroporto selecionado.
+
+Uma companhia com operação no aeroporto pode ceder uma frequência programada ociosa se houver espaço físico local ou retirar uma frequência em operação. A compra transfere o valor à vendedora e fica registrada no save. A disponibilidade compartilhada e a cessão de entrada continuam com suas regras próprias.
+
+A cotação usa a ocupação média dos últimos 28 dias, contando reservas comprometidas e movimentos programados dentro da capacidade. Na primeira observação, vale a ocupação atual. Até 60% de ocupação, o par custa US$ 375 mil. O preço cresce gradualmente até US$ 750 mil a 80% e US$ 1,25 milhão a 95%. Para retirar uma frequência em operação, chega a US$ 2,5 milhões a 100%.
+
 ## Tarifas
 
 A seção de tarifas começa com o botão Editar preços. Ao abrir, mostra os controles por cabine, valores e sugestão já existentes; Fechar edição de preços recolhe o conteúdo. Trocar de rota recolhe novamente. Classes continuam seguindo a elegibilidade de demanda, e carga mantém seu único controle. As faixas e o cálculo das tarifas são preservados.
